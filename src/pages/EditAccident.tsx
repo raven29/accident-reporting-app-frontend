@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AccidentForm from '../components/AccidentForm'
-import { getAccident, updateAccident } from '../store'
-import { getAccidentPhotos, saveAccidentPhotos, type AccidentPhoto } from '../shared/photoStorage'
+import { formatAccidentId, getAccident, updateAccident } from '../store'
+import {
+  getAccidentPhotos,
+  getAdditionalAccidentPhotoGroups,
+  saveAccidentPhotoCollections,
+  type AdditionalAccidentPhotoGroup,
+  type AccidentPhoto,
+} from '../shared/photoStorage'
+import type { AdditionalSupportingInformation } from '../store'
+
+interface AccidentPhotoCollections {
+  original: AccidentPhoto[]
+  additional: AdditionalAccidentPhotoGroup[]
+}
 
 export default function EditAccident() {
   const { id } = useParams()
   const navigate = useNavigate()
   const accident = getAccident(id ?? '')
   const accidentId = accident?.id
-  const [photos, setPhotos] = useState<AccidentPhoto[] | null>(null)
+  const [photos, setPhotos] = useState<AccidentPhotoCollections | null>(null)
   const [photoLoadError, setPhotoLoadError] = useState('')
 
   useEffect(() => {
@@ -18,9 +30,12 @@ export default function EditAccident() {
     let active = true
     setPhotos(null)
     setPhotoLoadError('')
-    getAccidentPhotos(id)
-      .then((savedPhotos) => {
-        if (active) setPhotos(savedPhotos)
+    Promise.all([
+      getAccidentPhotos(id),
+      getAdditionalAccidentPhotoGroups(id),
+    ])
+      .then(([original, additional]) => {
+        if (active) setPhotos({ original, additional })
       })
       .catch((error: unknown) => {
         if (active) {
@@ -59,18 +74,47 @@ export default function EditAccident() {
 
   return (
     <div>
-      <h1 className="mb-6 border-b border-divider pb-4 text-3xl font-bold">
-        Edit Accident
-      </h1>
+      <div className="mb-6 flex flex-col gap-3 border-b border-divider pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-3xl font-bold">Add Additional Detail</h1>
+        <div className="flex items-center justify-start gap-3">
+          <span className="font-semibold text-muted-text">Accident ID</span>
+          <span className="rounded-lg bg-field px-3 py-1.5 font-semibold text-heading-text">
+            {formatAccidentId(accident.recordNumber)}
+          </span>
+        </div>
+      </div>
       <AccidentForm
         initialValues={accident}
-        initialPhotos={photos}
-        submitLabel="Update"
-        onSubmit={async (v, updatedPhotos) => {
-          if (photos.length > 0 || updatedPhotos.length > 0) {
-            await saveAccidentPhotos(id!, updatedPhotos)
+        initialPhotos={photos.original}
+        initialAdditionalPhotoGroups={photos.additional}
+        readOnly
+        submitLabel="Save Additional Details"
+        onSubmit={async (
+          v,
+          updatedPhotos,
+          newInformation,
+          newInformationPhotos,
+        ) => {
+          const additionalSupportingInformation: AdditionalSupportingInformation[] =
+            newInformation
+              ? [...v.additionalSupportingInformation, newInformation]
+              : v.additionalSupportingInformation
+          const additionalPhotoGroups = [...photos.additional]
+          if (newInformation && newInformationPhotos.length > 0) {
+            additionalPhotoGroups.push({
+              entryId: newInformation.id,
+              photos: newInformationPhotos,
+            })
           }
-          updateAccident(id!, v)
+          await saveAccidentPhotoCollections(
+            id!,
+            updatedPhotos,
+            additionalPhotoGroups,
+          )
+          updateAccident(id!, {
+            ...v,
+            additionalSupportingInformation,
+          })
           navigate('/')
         }}
       />

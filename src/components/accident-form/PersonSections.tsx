@@ -1,5 +1,10 @@
 import { Field, Section } from "./FormElements";
-import { required, postcode, all } from "../../shared/helpers";
+import {
+  all,
+  localDateString,
+  postcode,
+  required,
+} from "../../shared/helpers";
 import type { AccidentFormApi } from "./formTypes";
 
 export default function PersonSections({ form }: { form: AccidentFormApi }) {
@@ -41,7 +46,7 @@ export default function PersonSections({ form }: { form: AccidentFormApi }) {
                           if (field.state.value !== option) {
                             form.setFieldValue("visitPurpose", "");
                             form.setFieldValue("personSignature", "");
-                            form.setFieldValue("personDate", "");
+                            form.setFieldValue("personDate", localDateString());
                             form.setFieldValue("privacyAccepted", false);
                           }
                           field.handleChange(option);

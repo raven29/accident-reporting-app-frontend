@@ -11,6 +11,7 @@ export interface AccidentData {
   treatmentType: string
   description: string
   actionTaken: string
+  additionalSupportingInformation: AdditionalSupportingInformation[]
   reportedBy: string
   address: string
   postcode: string
@@ -26,6 +27,13 @@ export interface AccidentData {
   personDate: string
   employerSignature: string
   employerDate: string
+}
+
+export interface AdditionalSupportingInformation {
+  id: string
+  information: string
+  signature: string
+  date: string
 }
 
 export interface Accident extends AccidentData {
@@ -47,6 +55,9 @@ type StoredAccident = Omit<
   | 'visitPurpose'
   | 'personSignature'
   | 'personDate'
+  | 'additionalSupportingInformation'
+  | 'additionalSupportingInformationSignature'
+  | 'additionalSupportingInformationDate'
 > & {
   id: string
   recordNumber?: number
@@ -64,6 +75,9 @@ type StoredAccident = Omit<
   personDate?: string
   employeeSignature?: string
   employeeDate?: string
+  additionalSupportingInformation?: AdditionalSupportingInformation[] | string
+  additionalSupportingInformationSignature?: string
+  additionalSupportingInformationDate?: string
   name?: string
   fillerName?: string
 }
@@ -98,7 +112,8 @@ export function getAccidents(): Accident[] {
       typeof accident.treatmentType === 'string' &&
       typeof accident.visitPurpose === 'string' &&
       typeof accident.personSignature === 'string' &&
-      typeof accident.personDate === 'string'
+      typeof accident.personDate === 'string' &&
+      Array.isArray(accident.additionalSupportingInformation)
     if (
       !hasRecordNumber ||
       !hasNewFields ||
@@ -115,8 +130,28 @@ export function getAccidents(): Accident[] {
       accidentPersonType: legacyPersonType,
       employeeSignature: legacyEmployeeSignature,
       employeeDate: legacyEmployeeDate,
+      additionalSupportingInformation: storedAdditionalInformation,
+      additionalSupportingInformationSignature: legacyAdditionalSignature,
+      additionalSupportingInformationDate: legacyAdditionalDate,
       ...currentFields
     } = accident
+    const additionalSupportingInformation = Array.isArray(
+      storedAdditionalInformation,
+    )
+      ? storedAdditionalInformation
+      : typeof storedAdditionalInformation === 'string' &&
+          (storedAdditionalInformation.trim() ||
+            legacyAdditionalSignature ||
+            legacyAdditionalDate)
+        ? [
+            {
+              id: 'legacy-additional',
+              information: storedAdditionalInformation,
+              signature: legacyAdditionalSignature ?? '',
+              date: legacyAdditionalDate ?? '',
+            },
+          ]
+        : []
     return {
       ...currentFields,
       firstName: accident.firstName ?? legacyName ?? '',
@@ -130,6 +165,7 @@ export function getAccidents(): Accident[] {
       visitPurpose: accident.visitPurpose ?? '',
       personSignature: accident.personSignature ?? legacyEmployeeSignature ?? '',
       personDate: accident.personDate ?? legacyEmployeeDate ?? '',
+      additionalSupportingInformation,
       recordNumber: hasRecordNumber ? accident.recordNumber! : nextRecordNumber,
     }
   })
