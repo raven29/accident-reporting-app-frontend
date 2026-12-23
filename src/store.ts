@@ -13,7 +13,6 @@ export interface AccidentData {
   treatmentType: string
   description: string
   actionTaken: string
-  additionalSupportingInformation: AdditionalSupportingInformation[]
   reportedBy: string
   address: string
   postcode: string
@@ -47,22 +46,22 @@ export function formatAccidentId(recordNumber: number): string {
   return `ACC-${String(recordNumber).padStart(3, '0')}`
 }
 
-function normalize(accident: Accident): Accident {
-  return {
-    ...accident,
-    additionalSupportingInformation:
-      accident.additionalSupportingInformation ?? [],
-  }
+export function getAccidents(): Promise<Accident[]> {
+  return request<Accident[]>('/accidents')
 }
 
-export async function getAccidents(): Promise<Accident[]> {
-  const list = await request<Accident[]>('/accidents')
-  return list.map(normalize)
+export async function getAdditionalInformation(
+  accidentId: string,
+): Promise<AdditionalSupportingInformation[]> {
+  const list = await request<AdditionalSupportingInformation[]>(
+    `/accidents/${accidentId}/additional-information`,
+  )
+  return list ?? []
 }
 
 export async function getAccident(id: string): Promise<Accident | undefined> {
   try {
-    return normalize(await request<Accident>(`/accidents/${id}`))
+    return await request<Accident>(`/accidents/${id}`)
   } catch (error) {
     if ((error as { status?: number }).status === 404) return undefined
     throw error

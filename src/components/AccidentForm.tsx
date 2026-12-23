@@ -35,7 +35,6 @@ const empty: AccidentData = {
   treatmentType: "",
   description: "",
   actionTaken: "",
-  additionalSupportingInformation: [],
   reportedBy: "",
   address: "",
   postcode: "",
@@ -57,6 +56,7 @@ interface AccidentFormProps {
   initialValues?: Partial<AccidentData>;
   initialPhotos?: AccidentPhoto[];
   initialAdditionalPhotoGroups?: AdditionalAccidentPhotoGroup[];
+  initialAdditionalInformation?: AdditionalSupportingInformation[];
   readOnly?: boolean;
   onSubmit: (
     value: AccidentData,
@@ -71,6 +71,7 @@ export default function AccidentForm({
   initialValues,
   initialPhotos = [],
   initialAdditionalPhotoGroups = [],
+  initialAdditionalInformation = [],
   readOnly = false,
   onSubmit,
   submitLabel,
@@ -172,8 +173,8 @@ export default function AccidentForm({
       {readOnly && (
         <Section n={7} title="Additional Supporting Information">
           <div className="space-y-4">
-            {initialValues?.additionalSupportingInformation?.length ? (
-              initialValues.additionalSupportingInformation.map(
+            {initialAdditionalInformation.length ? (
+              initialAdditionalInformation.map(
                 (entry, index) => {
                   const entryPhotos =
                     initialAdditionalPhotoGroups.find(

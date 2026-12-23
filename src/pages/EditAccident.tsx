@@ -5,7 +5,9 @@ import {
   addAdditionalInformation,
   formatAccidentId,
   getAccident,
+  getAdditionalInformation,
   type Accident,
+  type AdditionalSupportingInformation,
 } from '../store'
 import {
   getAllAccidentPhotos,
@@ -17,6 +19,7 @@ interface LoadedAccident {
   accident: Accident | undefined
   original: AccidentPhoto[]
   additional: AdditionalAccidentPhotoGroup[]
+  information: AdditionalSupportingInformation[]
 }
 
 export default function EditAccident() {
@@ -32,12 +35,18 @@ export default function EditAccident() {
     setLoadError('')
     getAccident(id)
       .then(async (accident) => {
-        if (!accident) return { accident, original: [], additional: [] }
-        const photos = await getAllAccidentPhotos(id)
+        if (!accident) {
+          return { accident, original: [], additional: [], information: [] }
+        }
+        const [photos, information] = await Promise.all([
+          getAllAccidentPhotos(id),
+          getAdditionalInformation(id),
+        ])
         return {
           accident,
           original: photos.original,
           additional: photos.additional,
+          information,
         }
       })
       .then((result) => {
@@ -93,6 +102,7 @@ export default function EditAccident() {
         initialValues={accident}
         initialPhotos={data.original}
         initialAdditionalPhotoGroups={data.additional}
+        initialAdditionalInformation={data.information}
         readOnly
         submitLabel="Save Additional Details"
         onSubmit={async (_v, _photos, newInformation, newInformationPhotos) => {
