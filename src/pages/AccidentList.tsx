@@ -1,11 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAccidents, formatAccidentId } from "../store";
+import { getAccidents, formatAccidentId, type Accident } from "../store";
 
 const PAGE_SIZE = 10;
 
 export default function AccidentList() {
-  const items = getAccidents();
+  const [items, setItems] = useState<Accident[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    let active = true;
+    getAccidents()
+      .then((list) => active && setItems(list))
+      .catch((error: unknown) => {
+        if (active)
+          setLoadError(
+            error instanceof Error ? error.message : "Unable to load accidents.",
+          );
+      })
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, []);
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -106,7 +123,11 @@ export default function AccidentList() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="text-muted-text">Loading accidents...</p>
+      ) : loadError ? (
+        <p role="alert" className="text-red-700">{loadError}</p>
+      ) : items.length === 0 ? (
         <div className="rounded-xl border border-divider bg-white px-6 py-12 text-center">
           <p className="text-muted-text">No accidents recorded.</p>
         </div>

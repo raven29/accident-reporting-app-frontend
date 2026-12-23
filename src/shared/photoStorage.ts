@@ -1,3 +1,5 @@
+import { request, requestBlob } from "./api";
+
 export interface AccidentPhoto {
   id: string;
   name: string;
@@ -6,16 +8,18 @@ export interface AccidentPhoto {
   blob: Blob;
 }
 
-interface AccidentPhotoRecord {
-  accidentId: string;
-  photos: AccidentPhoto[];
-  additionalPhotos?: AccidentPhoto[];
-  additionalPhotoGroups?: AdditionalAccidentPhotoGroup[];
-}
-
 export interface AdditionalAccidentPhotoGroup {
   entryId: string;
   photos: AccidentPhoto[];
+}
+
+interface PhotoMetadata {
+  id: string;
+  accidentId: string;
+  entryId: string | null;
+  name: string;
+  type: string;
+  size: number;
 }
 
 export const MAX_ACCIDENT_PHOTOS = 3;
@@ -23,25 +27,6 @@ export const MAX_PHOTO_SIZE_BYTES = 12 * 1024 * 1024;
 export const MAX_COMPRESSED_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
 export const PHOTO_ACCEPT =
   "image/*,.jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.heif,.tif,.tiff,.bmp,.dng";
-
-const DATABASE_NAME = "accident-reporting";
-const DATABASE_VERSION = 1;
-const PHOTO_STORE = "accident-photos";
-
-function openPhotoDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(PHOTO_STORE, { keyPath: "accidentId" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(request.error ?? new Error("Unable to open local photo storage."));
-    request.onblocked = () =>
-      reject(new Error("Local photo storage is blocked by another browser tab."));
-  });
-}
 
 export function isSupportedPhoto(file: File): boolean {
   const supportedExtensions =
@@ -62,98 +47,70 @@ export function createAccidentPhoto(file: File): AccidentPhoto {
   };
 }
 
-export async function getAccidentPhotos(
+async function loadPhotos(
   accidentId: string,
+  metadata: PhotoMetadata[],
 ): Promise<AccidentPhoto[]> {
-  return getAccidentPhotoRecord(accidentId).then((record) => record?.photos ?? []);
+  return Promise.all(
+    metadata.map(async (photo) => ({
+      id: photo.id,
+      name: photo.name,
+      type: photo.type,
+      size: photo.size,
+      blob: await requestBlob(`/accidents/${accidentId}/photos/${photo.id}`),
+    })),
+  );
 }
 
-export async function getAdditionalAccidentPhotoGroups(
-  accidentId: string,
-): Promise<AdditionalAccidentPhotoGroup[]> {
-  const record = await getAccidentPhotoRecord(accidentId);
-  if (record?.additionalPhotoGroups) return record.additionalPhotoGroups;
-  return record?.additionalPhotos?.length
-    ? [{ entryId: "legacy-additional", photos: record.additionalPhotos }]
-    : [];
+/** Loads all photos of an accident: main photos and per-entry photos. */
+export async function getAllAccidentPhotos(accidentId: string): Promise<{
+  original: AccidentPhoto[];
+  additional: AdditionalAccidentPhotoGroup[];
+}> {
+  const metadata = await request<PhotoMetadata[]>(
+    `/accidents/${accidentId}/photos`,
+  );
+  const photos = await loadPhotos(accidentId, metadata);
+  const original: AccidentPhoto[] = [];
+  const groups = new Map<string, AccidentPhoto[]>();
+  metadata.forEach((meta, index) => {
+    if (!meta.entryId) {
+      original.push(photos[index]);
+    } else {
+      const list = groups.get(meta.entryId) ?? [];
+      list.push(photos[index]);
+      groups.set(meta.entryId, list);
+    }
+  });
+  return {
+    original,
+    additional: [...groups].map(([entryId, entryPhotos]) => ({
+      entryId,
+      photos: entryPhotos,
+    })),
+  };
 }
 
-async function getAccidentPhotoRecord(
-  accidentId: string,
-): Promise<AccidentPhotoRecord | undefined> {
-  const database = await openPhotoDatabase();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = database.transaction(PHOTO_STORE, "readonly");
-      const request = transaction
-        .objectStore(PHOTO_STORE)
-        .get(accidentId) as IDBRequest<AccidentPhotoRecord | undefined>;
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () =>
-        reject(request.error ?? new Error("Unable to load accident photos."));
-    });
-  } finally {
-    database.close();
-  }
-}
-
-export async function saveAccidentPhotos(
+export async function uploadAccidentPhotos(
   accidentId: string,
   photos: AccidentPhoto[],
 ): Promise<void> {
-  const additionalPhotoGroups =
-    await getAdditionalAccidentPhotoGroups(accidentId);
-  await saveAccidentPhotoCollections(accidentId, photos, additionalPhotoGroups);
+  for (const photo of photos) {
+    const form = new FormData();
+    form.append("id", photo.id);
+    form.append("file", photo.blob, photo.name);
+    await request<void>(`/accidents/${accidentId}/photos`, {
+      method: "POST",
+      body: form,
+    });
+  }
 }
 
-export async function saveAccidentPhotoCollections(
+export function deleteAccidentPhoto(
   accidentId: string,
-  photos: AccidentPhoto[],
-  additionalPhotoGroups: AdditionalAccidentPhotoGroup[],
+  photoId: string,
 ): Promise<void> {
-  const database = await openPhotoDatabase();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(PHOTO_STORE, "readwrite");
-      const photoStore = transaction.objectStore(PHOTO_STORE);
-
-      if (photos.length === 0 && additionalPhotoGroups.length === 0) {
-        photoStore.delete(accidentId);
-      } else {
-        photoStore.put({
-          accidentId,
-          photos,
-          additionalPhotoGroups,
-        } satisfies AccidentPhotoRecord);
-      }
-
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () =>
-        reject(transaction.error ?? new Error("Unable to save accident photos."));
-      transaction.onabort = () =>
-        reject(transaction.error ?? new Error("Saving accident photos was aborted."));
-    });
-  } finally {
-    database.close();
-  }
+  return request<void>(`/accidents/${accidentId}/photos/${photoId}`, {
+    method: "DELETE",
+  });
 }
-
-export async function deleteAccidentPhotos(accidentId: string): Promise<void> {
-  const database = await openPhotoDatabase();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(PHOTO_STORE, "readwrite");
-      transaction.objectStore(PHOTO_STORE).delete(accidentId);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () =>
-        reject(transaction.error ?? new Error("Unable to delete accident photos."));
-      transaction.onabort = () =>
-        reject(transaction.error ?? new Error("Deleting accident photos was aborted."));
-    });
-  } finally {
-    database.close();
-  }
-}
-
-// TODO: Replace browser-local IndexedDB with backend photo uploads when the API is ready.

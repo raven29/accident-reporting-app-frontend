@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AccidentForm from '../components/AccidentForm'
-import { formatAccidentId, getAccident, updateAccident } from '../store'
 import {
-  getAccidentPhotos,
-  getAdditionalAccidentPhotoGroups,
-  saveAccidentPhotoCollections,
-  type AdditionalAccidentPhotoGroup,
+  addAdditionalInformation,
+  formatAccidentId,
+  getAccident,
+  type Accident,
+} from '../store'
+import {
+  getAllAccidentPhotos,
   type AccidentPhoto,
+  type AdditionalAccidentPhotoGroup,
 } from '../shared/photoStorage'
-import type { AdditionalSupportingInformation } from '../store'
 
-interface AccidentPhotoCollections {
+interface LoadedAccident {
+  accident: Accident | undefined
   original: AccidentPhoto[]
   additional: AdditionalAccidentPhotoGroup[]
 }
@@ -19,37 +22,53 @@ interface AccidentPhotoCollections {
 export default function EditAccident() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const accident = getAccident(id ?? '')
-  const accidentId = accident?.id
-  const [photos, setPhotos] = useState<AccidentPhotoCollections | null>(null)
-  const [photoLoadError, setPhotoLoadError] = useState('')
+  const [data, setData] = useState<LoadedAccident | null>(null)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    if (!id || !accidentId) return
-
+    if (!id) return
     let active = true
-    setPhotos(null)
-    setPhotoLoadError('')
-    Promise.all([
-      getAccidentPhotos(id),
-      getAdditionalAccidentPhotoGroups(id),
-    ])
-      .then(([original, additional]) => {
-        if (active) setPhotos({ original, additional })
+    setData(null)
+    setLoadError('')
+    getAccident(id)
+      .then(async (accident) => {
+        if (!accident) return { accident, original: [], additional: [] }
+        const photos = await getAllAccidentPhotos(id)
+        return {
+          accident,
+          original: photos.original,
+          additional: photos.additional,
+        }
+      })
+      .then((result) => {
+        if (active) setData(result)
       })
       .catch((error: unknown) => {
         if (active) {
-          setPhotoLoadError(
-            error instanceof Error ? error.message : 'Unable to load accident photos.',
+          setLoadError(
+            error instanceof Error ? error.message : 'Unable to load accident.',
           )
         }
       })
-
     return () => {
       active = false
     }
-  }, [id, accidentId])
+  }, [id])
 
+  if (loadError) {
+    return (
+      <div>
+        <p role="alert" className="mb-4 text-red-700">{loadError}</p>
+        <Link to="/" className="underline">Back to list</Link>
+      </div>
+    )
+  }
+
+  if (data === null) {
+    return <p className="text-muted-text">Loading accident...</p>
+  }
+
+  const { accident } = data
   if (!accident) {
     return (
       <div>
@@ -57,19 +76,6 @@ export default function EditAccident() {
         <Link to="/" className="underline">Back to list</Link>
       </div>
     )
-  }
-
-  if (photoLoadError) {
-    return (
-      <div>
-        <p role="alert" className="mb-4 text-red-700">{photoLoadError}</p>
-        <Link to="/" className="underline">Back to list</Link>
-      </div>
-    )
-  }
-
-  if (photos === null) {
-    return <p className="text-muted-text">Loading accident photos...</p>
   }
 
   return (
@@ -85,36 +91,18 @@ export default function EditAccident() {
       </div>
       <AccidentForm
         initialValues={accident}
-        initialPhotos={photos.original}
-        initialAdditionalPhotoGroups={photos.additional}
+        initialPhotos={data.original}
+        initialAdditionalPhotoGroups={data.additional}
         readOnly
         submitLabel="Save Additional Details"
-        onSubmit={async (
-          v,
-          updatedPhotos,
-          newInformation,
-          newInformationPhotos,
-        ) => {
-          const additionalSupportingInformation: AdditionalSupportingInformation[] =
-            newInformation
-              ? [...v.additionalSupportingInformation, newInformation]
-              : v.additionalSupportingInformation
-          const additionalPhotoGroups = [...photos.additional]
-          if (newInformation && newInformationPhotos.length > 0) {
-            additionalPhotoGroups.push({
-              entryId: newInformation.id,
-              photos: newInformationPhotos,
-            })
+        onSubmit={async (_v, _photos, newInformation, newInformationPhotos) => {
+          if (newInformation) {
+            await addAdditionalInformation(
+              accident.id,
+              newInformation,
+              newInformationPhotos,
+            )
           }
-          await saveAccidentPhotoCollections(
-            id!,
-            updatedPhotos,
-            additionalPhotoGroups,
-          )
-          updateAccident(id!, {
-            ...v,
-            additionalSupportingInformation,
-          })
           navigate('/')
         }}
       />
