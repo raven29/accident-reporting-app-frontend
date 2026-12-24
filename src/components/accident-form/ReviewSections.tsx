@@ -3,6 +3,7 @@ import privacyPolicyUrl from "../../assets/PrivacyPolicy.pdf?url";
 import { optionalDate, required } from "../../shared/helpers";
 import { Field, Section } from "./FormElements";
 import type { AccidentFormApi } from "./formTypes";
+import DigitalSignature from "../DigitalSignature";
 
 function privacyAccepted({ value }: { value: boolean }) {
   return value ? undefined : "You must accept the privacy policy";
@@ -26,21 +27,39 @@ export default function ReviewSections({
                   : "For the Employee involved in this accident"
               }
             >
-              <div className="grid items-end sm:grid-cols-[2fr_1fr] gap-4">
-                <Field
-                  form={form}
-                  name="personSignature"
-                  label="Digital signature"
-                  required
-                  validate={required}
-                  validateOnSubmit
-                />
+              <div className="grid items-end gap-4 sm:grid-cols-6">
+                <div className="sm:col-span-4">
+                  <form.Field
+                    name="personSignature"
+                    validators={{
+                      onChange: required,
+                      onBlur: required,
+                      onSubmit: required,
+                    }}
+                  >
+                    {(field) => (
+                      <DigitalSignature
+                        label="Digital signature"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        onBlur={field.handleBlur}
+                        required
+                        error={
+                          field.state.meta.isTouched
+                            ? [...new Set(field.state.meta.errors)].join(", ")
+                            : undefined
+                        }
+                      />
+                    )}
+                  </form.Field>
+                </div>
                 <Field
                   form={form}
                   name="personDate"
                   label="Date"
                   type="date"
                   validate={optionalDate}
+                  className="sm:col-span-2"
                 />
               </div>
               <p className="text-xs text-muted-text">
@@ -67,16 +86,17 @@ export default function ReviewSections({
             https://www.hse.gov.uk/riddor/report.htm
           </a>
         </p>
-        <div className="grid sm:grid-cols-[2fr_1fr] gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field
             form={form}
             name="employerSignature"
             label={
               <>
                 <b className="block">Please sign the record and date it.</b>
-                <span className="mt-1 block font-normal">Signature</span>
+                <span className="mt-1 inline-block font-normal">Signature</span>
               </>
             }
+            className="sm:col-span-1"
           />
           <Field
             form={form}
@@ -84,6 +104,7 @@ export default function ReviewSections({
             label="Date"
             type="date"
             validate={optionalDate}
+            className="sm:col-span-1"
           />
         </div>
       </Section>

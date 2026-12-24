@@ -7,7 +7,7 @@ import {
 import type { AccidentFormApi, StringFieldName } from "./formTypes";
 
 export const lineCls =
-  "block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm text-heading-text outline-none transition placeholder:text-placeholder hover:border-[#c5cbd4] focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm text-heading-text shadow-sm outline-none transition placeholder:text-placeholder hover:border-[#c5cbd4] focus:border-brand focus:ring-2 focus:ring-brand/20";
 
 interface FieldProps {
   form: AccidentFormApi;

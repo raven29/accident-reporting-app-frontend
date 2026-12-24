@@ -72,7 +72,7 @@ export default function AccidentList() {
               setCurrentPage(1);
             }}
             placeholder="ID, name, reporter or address"
-            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text outline-none transition placeholder:text-placeholder focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text shadow-sm outline-none transition placeholder:text-placeholder focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-heading-text">
@@ -84,7 +84,7 @@ export default function AccidentList() {
               setFromDate(event.target.value);
               setCurrentPage(1);
             }}
-            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text shadow-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-heading-text">
@@ -96,7 +96,7 @@ export default function AccidentList() {
               setToDate(event.target.value);
               setCurrentPage(1);
             }}
-            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="block w-full rounded-lg border border-field-border bg-field p-2.5 text-sm font-normal text-heading-text shadow-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         {hasInvalidDateRange && (

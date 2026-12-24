@@ -200,8 +200,8 @@ export default function AccidentForm({
                             readOnly
                           />
                         </label>
-                        <div className="grid items-end gap-4 sm:grid-cols-[2fr_1fr]">
-                          <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text">
+                        <div className="grid items-end gap-4 sm:grid-cols-3">
+                          <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text sm:col-span-1">
                             <span>Signature</span>
                             <input
                               className={lineCls}
@@ -209,7 +209,7 @@ export default function AccidentForm({
                               readOnly
                             />
                           </label>
-                          <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text">
+                          <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text sm:col-span-1">
                             <span>Date</span>
                             <input
                               type="date"
@@ -264,8 +264,8 @@ export default function AccidentForm({
                 setPhotos={setNewInformationPhotos}
               />
             </div>
-            <div className="grid items-end gap-4 pt-1 sm:grid-cols-[2fr_1fr]">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text">
+            <div className="grid items-end gap-4 pt-1 sm:grid-cols-3">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text sm:col-span-1">
                 <span>Signature *</span>
                 <input
                   className={lineCls}
@@ -274,8 +274,11 @@ export default function AccidentForm({
                     setNewInformationSignature(event.target.value)
                   }
                 />
+                <span className="min-h-4 text-xs text-red-700">
+                  {submitError.includes("signature") ? submitError : null}
+                </span>
               </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-heading-text sm:col-span-1">
                 <span>Date *</span>
                 <input
                   type="date"
