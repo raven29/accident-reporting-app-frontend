@@ -11,6 +11,7 @@ import {
 } from '../store'
 import {
   getAllAccidentPhotos,
+  loadEntryPhotos,
   type AccidentPhoto,
   type AdditionalAccidentPhotoGroup,
 } from '../shared/photoStorage'
@@ -42,10 +43,30 @@ export default function EditAccident() {
           getAllAccidentPhotos(id),
           getAdditionalInformation(id),
         ])
+        const additional = [...photos.additional]
+        for (const entry of information) {
+          const meta = (entry.photos ?? []).filter(
+            (p) =>
+              !additional
+                .find((g) => g.entryId === entry.id)
+                ?.photos.some((x) => x.id === p.id),
+          )
+          if (meta.length === 0) continue
+          const loaded = await loadEntryPhotos(id, meta)
+          const group = additional.find((g) => g.entryId === entry.id)
+          if (group) {
+            additional[additional.indexOf(group)] = {
+              ...group,
+              photos: [...group.photos, ...loaded],
+            }
+          } else {
+            additional.push({ entryId: entry.id, photos: loaded })
+          }
+        }
         return {
           accident,
           original: photos.original,
-          additional: photos.additional,
+          additional,
           information,
         }
       })

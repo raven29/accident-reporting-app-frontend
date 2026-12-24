@@ -62,6 +62,14 @@ async function loadPhotos(
   );
 }
 
+/** Loads blobs for photo metadata embedded in additional-information entries. */
+export async function loadEntryPhotos(
+  accidentId: string,
+  metadata: Omit<PhotoMetadata, "accidentId" | "entryId">[],
+): Promise<AccidentPhoto[]> {
+  return loadPhotos(accidentId, metadata as PhotoMetadata[]);
+}
+
 /** Loads all photos of an accident: main photos and per-entry photos. */
 export async function getAllAccidentPhotos(accidentId: string): Promise<{
   original: AccidentPhoto[];

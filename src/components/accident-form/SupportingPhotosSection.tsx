@@ -32,12 +32,19 @@ function PhotoThumbnail({ photo }: { photo: AccidentPhoto }) {
     <div className="h-20 w-20 shrink-0">
       <div className="h-full w-full overflow-hidden rounded-md border border-divider bg-field">
         {previewUrl && !previewFailed ? (
-          <img
-            src={previewUrl}
-            alt={`Preview of ${photo.name}`}
-            className="h-full w-full object-cover"
-            onError={() => setPreviewFailed(true)}
-          />
+          <a
+            href={previewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open full image in a new window"
+          >
+            <img
+              src={previewUrl}
+              alt={`Preview of ${photo.name}`}
+              className="h-full w-full object-cover"
+              onError={() => setPreviewFailed(true)}
+            />
+          </a>
         ) : (
           <div className="flex h-full items-center justify-center px-1 text-center text-[10px] text-muted-text">
             Preview unavailable

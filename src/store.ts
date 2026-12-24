@@ -35,6 +35,14 @@ export interface AdditionalSupportingInformation {
   information: string
   signature: string
   date: string
+  photos?: {
+    id: string
+    accidentId?: string
+    entryId?: string | null
+    name: string
+    type: string
+    size: number
+  }[]
 }
 
 export interface Accident extends AccidentData {
