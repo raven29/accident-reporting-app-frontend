@@ -1,0 +1,1 @@
+scp -i "$HOME\Downloads\LightsailDefaultKey-eu-west-2.pem" -r -C -o StrictHostKeyChecking=accept-new "..\projects\accident-reporting-app\frontend\dist\*" admin@35.178.200.109:/home/admin/accident-book
